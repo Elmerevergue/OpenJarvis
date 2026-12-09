@@ -276,8 +276,28 @@ _Última actualización: 9 dic 2026._
 - Tapa: enchufada → no hacer nada; con batería → suspender. Para revertir: `powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 1; powercfg /setactive SCHEME_CURRENT`.
 - Ojo: el equipo usa Modo de espera moderno (S0). Si se suspende, el servidor deja de responder.
 
+**Panel web (9 dic 2026):**
+- **Qué es:** el panel propio de Jarvis en `web/` (React + Vite + Tailwind v4 + GSAP), con el mundo "metro nocturno". Muestra el chat, el recorrido de cada respuesta (Tu orden → Atajo o Gemini → herramienta, con el tiempo), la red de dispositivos con las fases futuras, los medidores y controles de la PC (volumen y brillo) y las aprobaciones pendientes. Funciona en PC y en celular.
+- **Cómo abrirlo:** `http://127.0.0.1:8000/`, o el acceso directo **Jarvis** del escritorio, que ahora ejecuta `scripts/windows/jarvis-panel.cmd`. El chat de terminal sigue en `scripts/windows/jarvis-chat.cmd`.
+- **Cómo se sirve:** `jarvis serve` sirve `web/dist` cuando la variable `JARVIS_WEB_DIR` apunta ahí. `jarvis-serve.ps1` la define si `web/dist/index.html` existe; sin compilar, queda la interfaz original de OpenJarvis.
+- **Cómo recompilar:** `cd web; npm install; npm run build`, y luego reiniciar el servidor (`stop-jarvis.ps1` + `Start-ScheduledTask 'Jarvis - servidor'`). Para desarrollo, `npm run dev` en `127.0.0.1:5173`, que redirige `/v1` y `/health` al servidor.
+- **Nuevo en el servidor:**
+  - `GET /v1/pc/status`.
+  - `POST /v1/pc/volume`, `/v1/pc/mute` y `/v1/pc/brightness` (`pc_routes.py`). Están bajo `/v1`, así que piden la misma llave que el resto.
+  - El atajo ahora también corre dentro de `/v1/chat/completions`, solo con herramientas que el agente ya tiene habilitadas. Responde en unos 300 ms.
+  - Toda respuesta del chat trae el campo `jarvis` con la ruta (`fastpath` o `model`), las herramientas y `duration_ms`.
+- **Diseño:** `docs/specs/2026-12-09-panel-web-design.md` (spec), `docs/specs/2026-12-09-panel-web-plan.md` (plan) y `DESIGN.md` (sistema visual). Pasó la revisión final de impeccable con una ronda de correcciones.
+- **Pendiente:**
+  - El texto que devuelve el atajo sale en inglés ("RAM: 66% used"), porque así responde `os_control`.
+  - La llave de API (`OPENJARVIS_API_KEY`) no está puesta; hará falta antes de abrir el panel desde el celular por `tailscale serve` (fase 7).
+- **Pruebas:**
+  - `web`: 18 con Vitest.
+  - Servidor y herramientas: 1522 pasan.
+  - Hay 9 fallas que ya existían antes de estos cambios: `test_api_routes` (TestAgentRoutes), `test_security_factory_wiring`, `test_deep_research_tools_wiring[policy-denied]` y `test_code_interpreter_ast`.
+  - `test_tool_timeout` falla a veces con la suite completa porque depende del tiempo; sola pasa.
+
 **Siguientes acciones para Claude Code:**
-1. El atajo (`fastpath`) solo está en `jarvis ask`, no en el servidor (`/v1/chat/completions`). Si se quiere el atajo también ahí (voz, teléfono), engancharlo en la ruta del servidor.
+1. Confirmar después de reiniciar Windows que `http://127.0.0.1:8000/` abre el panel.
 2. Fase 2 (voz): openWakeWord, Silero VAD, faster-whisper y Piper es_MX, hablando con el servidor local.
 3. Opcional: repetir la fase 1 en la laptop i3 cuando se use como cerebro (los mismos scripts sirven).
 
