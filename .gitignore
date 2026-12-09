@@ -135,3 +135,5 @@ learning.db
 minion_logs/
 *.oj-debug.json
 oj-debug.*.json
+# Bocetos de impeccable (locales)
+.impeccable/
