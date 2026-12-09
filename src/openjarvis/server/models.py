@@ -72,6 +72,9 @@ class ChatCompletionResponse(BaseModel):
     choices: List[Choice] = Field(default_factory=list)
     usage: UsageInfo = Field(default_factory=UsageInfo)
     complexity: Optional[ComplexityInfo] = None
+    # Recorrido de la respuesta para el panel web de Jarvis
+    # (route: "fastpath" | "model", herramientas usadas y duración).
+    jarvis: Optional[Dict[str, Any]] = None
 
 
 # ---------------------------------------------------------------------------

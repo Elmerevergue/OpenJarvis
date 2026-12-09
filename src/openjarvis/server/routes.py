@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import threading
+import time
 import uuid
 import weakref
 from dataclasses import replace
@@ -166,6 +168,15 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
         and not request_body.tools
         and (not request_body.stream or bool(getattr(agent, "_tools", None)))
     )
+
+    # Atajo de Jarvis: órdenes cortas de la PC sin modelo (no aplica si el
+    # cliente trae sus propias tools: ahí quiere la decisión cruda del modelo).
+    if not request_body.tools:
+        raw_query = _last_user_text(request_body.messages)
+        if raw_query:
+            fast = await asyncio.to_thread(_try_fastpath, raw_query)
+            if fast is not None:
+                return _fastpath_response(fast, model, stream=request_body.stream)
 
     # Inject memory context into messages before dispatching
     config = getattr(request.app.state, "config", None)
@@ -369,6 +380,72 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
         source="server.chat",
     )
     return response
+
+
+def _last_user_text(messages) -> str:
+    for message in reversed(messages):
+        if message.role == "user" and isinstance(message.content, str):
+            if message.content.strip():
+                return message.content
+    return ""
+
+
+def _try_fastpath(text: str):
+    """Corre el atajo de Jarvis; devuelve ``(FastResult, ms)`` o ``None``."""
+    started = time.perf_counter()
+    try:
+        from openjarvis import fastpath
+    except ImportError:
+        return None
+    result = fastpath.run_with_tool(text)
+    if result is None:
+        return None
+    return result, int((time.perf_counter() - started) * 1000)
+
+
+def _fastpath_response(fast, model: str, *, stream: bool):
+    result, duration_ms = fast
+    meta = {"route": "fastpath", "tool": result.tool, "duration_ms": duration_ms}
+    response = ChatCompletionResponse(
+        model=model,
+        choices=[
+            Choice(
+                message=ChoiceMessage(role="assistant", content=result.content),
+                finish_reason="stop",
+            )
+        ],
+        jarvis=meta,
+    )
+    if not stream:
+        return response
+
+    async def generate():
+        first = ChatCompletionChunk(
+            id=response.id,
+            model=model,
+            choices=[
+                StreamChoice(
+                    delta=DeltaMessage(role="assistant", content=result.content)
+                )
+            ],
+        )
+        yield f"data: {first.model_dump_json()}\n\n"
+        finish = json.loads(
+            ChatCompletionChunk(
+                id=response.id,
+                model=model,
+                choices=[StreamChoice(delta=DeltaMessage(), finish_reason="stop")],
+            ).model_dump_json()
+        )
+        finish["jarvis"] = meta
+        yield f"data: {json.dumps(finish)}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "Connection": "keep-alive"},
+    )
 
 
 def _response_content(response) -> str:
@@ -622,6 +699,7 @@ def _handle_agent(
     # Locked for the full override-run-restore cycle (#759): only the
     # override/restore lines racing wouldn't be enough, since agent.run()
     # itself reads self._model throughout the call.
+    started = time.perf_counter()
     with _get_agent_model_lock(agent):
         original_model = agent._model
         if model:
@@ -642,6 +720,15 @@ def _handle_agent(
         completion_tokens=result.metadata.get("completion_tokens", 0),
         total_tokens=result.metadata.get("total_tokens", 0),
     )
+    jarvis_meta = {
+        "route": "model",
+        "model": model or original_model,
+        "tools": [
+            {"name": tr.tool_name, "ok": bool(tr.success)}
+            for tr in result.tool_results
+        ],
+        "duration_ms": int((time.perf_counter() - started) * 1000),
+    }
 
     # Include audio metadata if the agent produced audio (e.g. morning digest)
     audio_meta = None
@@ -668,6 +755,7 @@ def _handle_agent(
         ],
         usage=usage,
         complexity=complexity_info,
+        jarvis=jarvis_meta,
     )
 
 
@@ -759,6 +847,8 @@ async def _handle_agent_stream(
         )
         finish_data = _json.loads(finish_chunk.model_dump_json())
         finish_data["usage"] = response.usage.model_dump()
+        if response.jarvis is not None:
+            finish_data["jarvis"] = response.jarvis
         if complexity_info is not None:
             finish_data["complexity"] = complexity_info.model_dump()
         yield f"data: {_json.dumps(finish_data)}\n\n"
