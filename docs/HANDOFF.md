@@ -236,11 +236,32 @@ _Última actualización: 9 dic 2026._
 | Fase | Estado |
 |---|---|
 | 0 | **Hecha.** Fork en GitHub, rama `feat/windows-os-control` subida, 34 pruebas OK, `docs/HANDOFF.md`, `CLAUDE.md` y `.env.example` en el repo. |
-| 1 | Pendiente. Ollama ya está instalado en la laptop; falta bajar `qwen2.5:3b` y probar `os_control` en real. |
+| 1 | En curso. Ver "Resultados fase 1" abajo. Herramientas OK en Windows real; **latencia muy por encima de 10 s** con LLM local. Falta decidir el camino y configurar tapa/arranque en la laptop cerebro. |
 | 2–9 | Sin empezar |
 
+### Resultados fase 1 (9 dic 2026)
+
+> Medido en una PC de desarrollo (i5-1235U, 16 GB, ~84 % de RAM ocupada por otras apps), **no** en la laptop cerebro (i3, 8 GB). En la laptop cerebro será igual o más lento.
+
+- **Herramientas sin LLM:** las 4 funcionan en Windows real. Leer o cambiar volumen, brillo, estado del sistema y ventanas tarda de 4 ms a 1 s.
+- **`~/.openjarvis/config.toml`:** ya usa el preset `windows-desktop` con `qwen3.5:4b-q4_K_M`. El motor Ollama manda `think: false` y `num_ctx = 16384` (se cambia con `JARVIS_NUM_CTX`).
+- **Con LLM (`jarvis ask`, agente orchestrator, 2 llamadas por orden):**
+
+| Configuración | Prompt | Tiempo total por orden |
+|---|---|---|
+| 7 herramientas, modelo en frío | ~2 350 tok | 76–89 s |
+| 7 herramientas, modelo cargado | ~2 350 tok | 26–68 s |
+| Solo las 4 de `os_control`, modelo cargado | ~1 800 tok | 45–49 s |
+
+- Arrancar el CLI (`uv run jarvis`) cuesta ~5 s por sí solo; con el servidor siempre encendido eso desaparece.
+- `qwen3:4b` no terminó una orden en varios minutos. No se siguió probando.
+- El modelo elige bien la herramienta, pero su español a veces sale raro ("parece estar desenchufado… ¿quieres que lo desconchete?").
+- **Ojo:** `ollama run <modelo>` desde la terminal usa el contexto máximo del modelo (262 144) y falla al reservar 36 GB. Jarvis no tiene ese problema porque pide 16 384.
+
+**Conclusión:** según la regla de la sección 7 (más de 8–10 s de forma constante), el LLM local solo no cumple. Opciones: atajo determinista para órdenes cortas, modo híbrido con Claude Haiku, o un modelo local más chico.
+
 **Siguientes acciones para Claude Code:**
-1. Fase 1: `ollama pull qwen2.5:3b`, `jarvis init` con el preset `windows-desktop`, probar las 4 herramientas.
+1. Fase 1: decidir cómo bajar de 10 s (ver resultados) y, en la laptop cerebro, configurar tapa sin suspensión y arranque automático.
 
 **Preguntas abiertas para el dueño:**
 - ¿Qué sensores y actuadores tiene para el ESP32 y el Arduino?
