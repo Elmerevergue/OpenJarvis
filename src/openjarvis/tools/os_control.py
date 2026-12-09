@@ -117,7 +117,12 @@ class SystemStatusTool(BaseTool):
             f"RAM: {mem.percent:.0f}% used"
             f" ({_format_bytes(mem.used)} / {_format_bytes(mem.total)})",
         ]
-        data: Dict[str, Any] = {"cpu_percent": cpu, "ram_percent": mem.percent}
+        data: Dict[str, Any] = {
+            "cpu_percent": cpu,
+            "ram_percent": mem.percent,
+            "ram_used_bytes": mem.used,
+            "ram_total_bytes": mem.total,
+        }
 
         try:
             disk = psutil.disk_usage(root)
@@ -136,6 +141,7 @@ class SystemStatusTool(BaseTool):
             state = "charging" if battery.power_plugged else "on battery"
             lines.append(f"Battery: {battery.percent:.0f}% ({state})")
             data["battery_percent"] = battery.percent
+            data["battery_plugged"] = bool(battery.power_plugged)
 
         if top_n:
             procs = []
