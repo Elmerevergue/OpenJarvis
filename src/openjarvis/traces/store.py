@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import sqlite3
@@ -12,6 +13,17 @@ from typing import Any, List, Optional
 
 from openjarvis.core.events import Event, EventBus, EventType
 from openjarvis.core.types import StepType, Trace, TraceStep
+
+
+def _json_default(obj: Any) -> Any:
+    """Encode values json can't: bytes (e.g. Gemini thought signatures) as base64."""
+    if isinstance(obj, (bytes, bytearray)):
+        return base64.b64encode(bytes(obj)).decode("ascii")
+    return str(obj)
+
+
+def _dumps(value: Any) -> str:
+    return json.dumps(value, default=_json_default)
 
 _CREATE_TRACES = """\
 CREATE TABLE IF NOT EXISTS traces (
@@ -133,7 +145,7 @@ class TraceStore:
         an existing id raises ``sqlite3.IntegrityError`` (the external-corpus
         adapter relies on this to surface duplicate record ids). The server
         avoids re-saving the same trace by keeping the ``TraceCollector`` the
-        single writer — see ``server/app.py`` — rather than swallowing
+        single writer â€” see ``server/app.py`` â€” rather than swallowing
         collisions here.
         """
         self._conn.execute(
@@ -151,8 +163,8 @@ class TraceStore:
                 trace.ended_at,
                 trace.total_tokens,
                 trace.total_latency_seconds,
-                json.dumps(trace.metadata),
-                json.dumps(trace.messages),
+                _dumps(trace.metadata),
+                _dumps(trace.messages),
             ),
         )
         for idx, step in enumerate(trace.steps):
@@ -166,9 +178,9 @@ class TraceStore:
                     else step.step_type,
                     step.timestamp,
                     step.duration_seconds,
-                    json.dumps(step.input),
-                    json.dumps(step.output),
-                    json.dumps(step.metadata),
+                    _dumps(step.input),
+                    _dumps(step.output),
+                    _dumps(step.metadata),
                 ),
             )
         self._conn.commit()
