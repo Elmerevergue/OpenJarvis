@@ -13,6 +13,8 @@
   --color-line-fast: #1e5bff;
   --color-line-pc: #22b14c;
   --color-line-pending: #ffc20e;
+  /* Escarlata más profundo solo para rellenos de botón: porcelana encima pasa 5:1. */
+  --color-signal: #c4141f;
   --font-sans: "Overpass", system-ui, sans-serif;
 }
 
@@ -22,7 +24,9 @@
     @apply bg-enamel text-porcelain font-sans antialiased;
     font-variant-numeric: tabular-nums;
   }
-  :focus-visible { outline: 2px solid var(--color-line-pending); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-porcelain); outline-offset: 3px; }
+  ::selection { background: var(--color-line-fast); color: var(--color-porcelain); }
+  html { scrollbar-color: var(--color-rule) transparent; caret-color: var(--color-porcelain); }
 }
 
 @layer components {

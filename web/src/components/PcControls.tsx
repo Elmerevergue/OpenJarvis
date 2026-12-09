@@ -15,8 +15,8 @@ function Meter({ label, value, detail }: { label: string; value: number | null; 
       <div className="relative h-1.5 rounded-full bg-rule" aria-hidden>
         {value != null && (
           <>
-            <div className="absolute inset-y-0 left-0 rounded-full bg-line-pc transition-[width] duration-500" style={{ width: `${value}%` }} />
-            <span className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-line-pc bg-porcelain transition-[left] duration-500" style={{ left: `${value}%` }} />
+            <div className="absolute inset-y-0 left-0 rounded-full bg-line-pc transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${value}%` }} />
+            <span className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-line-pc bg-porcelain transition-[left] duration-500 motion-reduce:transition-none" style={{ left: `${value}%` }} />
           </>
         )}
       </div>

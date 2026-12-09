@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, errorText } from "../lib/api";
 import type { Approval } from "../lib/types";
+import { WarnIcon } from "./Icon";
 
 export default function Alerts({ actions, onDecided }: { actions: Approval[]; onDecided: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -26,12 +27,12 @@ export default function Alerts({ actions, onDecided }: { actions: Approval[]; on
       <ul className="flex flex-col gap-2">
         {actions.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-line-pending px-4 py-3">
-            <span aria-hidden className="text-line-pending">▲</span>
+            <WarnIcon className="shrink-0 text-line-pending" />
             <span className="flex-1">{a.description || a.action_type}</span>
             <button type="button" disabled={busy === a.id} onClick={() => decide(a.id, false)}
               className="rounded-full border border-porcelain px-4 py-1.5 text-sm font-semibold">Negar</button>
             <button type="button" disabled={busy === a.id} onClick={() => decide(a.id, true)}
-              className="rounded-full bg-line-model px-4 py-1.5 text-sm font-semibold">Aprobar</button>
+              className="rounded-full bg-signal px-4 py-1.5 text-sm font-semibold">Aprobar</button>
           </li>
         ))}
       </ul>

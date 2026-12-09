@@ -1,5 +1,5 @@
 import Clock from "./Clock";
-import ServicePill from "./ServicePill";
+import ServicePill, { type Service } from "./ServicePill";
 
 export type Page = "panel" | "ajustes";
 export const PAGES: { id: Page; label: string }[] = [
@@ -7,13 +7,13 @@ export const PAGES: { id: Page; label: string }[] = [
   { id: "ajustes", label: "Ajustes" },
 ];
 
-interface Props { online: boolean; model: string; page: Page; onNavigate: (p: Page) => void }
+interface Props { service: Service; model: string; page: Page; onNavigate: (p: Page) => void }
 
-export default function TopBar({ online, model, page, onNavigate }: Props) {
+export default function TopBar({ service, model, page, onNavigate }: Props) {
   return (
     <header className="flex h-16 shrink-0 items-center gap-5 border-b border-rule px-4 md:px-8">
       <span className="text-xl font-extrabold tracking-[0.14em]">JARVIS</span>
-      <ServicePill online={online} />
+      <ServicePill service={service} />
       {model && <span className="label hidden lg:inline">{model}</span>}
       <nav aria-label="Principal" className="ml-auto hidden gap-1 md:flex">
         {PAGES.map((p) => (

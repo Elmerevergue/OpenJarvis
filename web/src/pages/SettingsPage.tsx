@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, errorText, getKey, setKey } from "../lib/api";
 import { usePoll } from "../hooks/usePoll";
+import { ArrowIcon } from "../components/Icon";
 
 export default function SettingsPage({ model }: { model: string }) {
   const [key, setKeyDraft] = useState(getKey());
@@ -26,7 +27,7 @@ export default function SettingsPage({ model }: { model: string }) {
         <input id="key" type="password" autoComplete="off" value={key} onChange={(e) => setKeyDraft(e.target.value)}
           className="rounded-xl border border-rule bg-enamel-2 px-4 py-3 outline-none focus:border-mist" />
         <div className="flex gap-3">
-          <button type="button" onClick={save} className="rounded-full bg-line-model px-5 py-2 font-semibold uppercase tracking-wider">Guardar →</button>
+          <button type="button" onClick={save} className="rounded-full bg-signal px-5 py-2 font-semibold uppercase tracking-wider"><span className="flex items-center gap-2">Guardar <ArrowIcon /></span></button>
           <button type="button" onClick={() => { setKeyDraft(""); setKey(""); setCheck(null); }} className="rounded-full border border-porcelain px-5 py-2 font-semibold uppercase tracking-wider">Borrar</button>
         </div>
         {check && <p role="status" className={check.ok ? "text-line-pc" : "text-line-model"}>{check.text}</p>}

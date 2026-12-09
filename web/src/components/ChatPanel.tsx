@@ -22,11 +22,11 @@ export default function ChatPanel({ chat, online, onRetryServer, onOpenSettings 
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-12" aria-live="polite">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 md:px-12" aria-live="polite">
         {chat.turns.length === 0 ? (
           <EmptyState onPick={chat.send} disabled={!online} />
         ) : (
-          <ol className="mx-auto flex max-w-3xl flex-col gap-7">
+          <ol className="mx-auto flex w-full max-w-3xl flex-col gap-7">
             {chat.turns.map((t) => (
               <Message key={t.id} turn={t} onRetry={() => void chat.retry(t.id)} onOpenSettings={onOpenSettings} />
             ))}

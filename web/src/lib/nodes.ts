@@ -7,15 +7,17 @@ export interface MapNode {
   y: number;
   interchange?: boolean;
   phase?: number; // fase futura del roadmap; sin fase = activo hoy
+  /** Tinta de la línea que lo une al servidor (los nodos de fase van en ámbar). */
+  line?: "pc" | "fast";
   about: string;
 }
 
 export const NODES: MapNode[] = [
   { id: "server", label: "Servidor", x: 50, y: 45, interchange: true,
     about: "El cerebro: atiende el chat, el atajo y las herramientas en 127.0.0.1:8000." },
-  { id: "pc", label: "Esta PC", x: 84, y: 72,
+  { id: "pc", label: "Esta PC", x: 84, y: 72, line: "pc",
     about: "Volumen, brillo, memoria y ventanas de esta computadora." },
-  { id: "phone", label: "Celular", x: 16, y: 72,
+  { id: "phone", label: "Celular", x: 16, y: 72, line: "fast",
     about: "Abre esta misma dirección por Tailscale (tailscale serve). El acceso de fuera se completa en la fase 7." },
   { id: "voice", label: "Voz", x: 16, y: 14, phase: 2,
     about: "Palabra de activación, voz a texto y respuesta hablada." },

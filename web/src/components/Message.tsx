@@ -1,7 +1,7 @@
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Turn } from "../hooks/useChat";
-import { buildRoute, PENDING_ROUTE } from "../lib/route";
+import { buildRoute, failedRoute, PENDING_ROUTE } from "../lib/route";
 import RouteLine from "./RouteLine";
 
 interface Props { turn: Turn; onRetry: () => void; onOpenSettings: () => void }
@@ -31,7 +31,11 @@ export default function Message({ turn, onRetry, onOpenSettings }: Props) {
         </>
       )}
       {turn.status === "error" && (
-        <div className="border-l-4 border-line-model pl-4">
+        <div>
+          <RouteLine
+            stations={failedRoute(turn.errorStatus === 401 ? "Llave" : turn.errorStatus ? "Servidor" : "Sin conexión")}
+            className="mb-3"
+          />
           <p>{turn.error}</p>
           <div className="mt-2 flex gap-4 text-sm">
             <button type="button" onClick={onRetry} className="underline underline-offset-4">Reintentar</button>

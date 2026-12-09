@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Alerts from "../components/Alerts";
 import ChatPanel from "../components/ChatPanel";
 import MobileSheet from "../components/MobileSheet";
@@ -17,6 +17,7 @@ export default function PanelPage({ online, model, onRetryServer, onOpenSettings
   const pc = usePoll(api.pcStatus, 5000);
   const approvals = usePoll(api.pendingApprovals, 10000);
   const chat = useChat(model);
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
 
   return (
     <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(380px,520px)]">
@@ -33,8 +34,8 @@ export default function PanelPage({ online, model, onRetryServer, onOpenSettings
         <NetworkMap variant="map" selected={selected} online={online} onSelect={setSelected} />
         <NodeCard id={selected} pc={pc} model={model} online={online} />
       </aside>
-      <MobileSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>
-        <NodeCard id={selected} pc={pc} model={model} online={online} />
+      <MobileSheet open={sheetOpen} onClose={closeSheet} labelledBy={`sheet-node-${selected}`}>
+        <NodeCard id={selected} pc={pc} model={model} online={online} headingId={`sheet-node-${selected}`} />
       </MobileSheet>
     </div>
   );

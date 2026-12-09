@@ -33,6 +33,14 @@ export const PENDING_ROUTE: Station[] = [
   { id: "wait", label: "En camino", line: "pending", ok: true },
 ];
 
+/** Recorrido roto: la orden salió y se cortó en `where` (sin servidor, sin llave…). */
+export function failedRoute(where: string): Station[] {
+  return [
+    { id: "start", label: "Tu orden", line: "model", ok: true },
+    { id: "fail", label: where, line: "model", ok: false },
+  ];
+}
+
 export function buildRoute(meta: JarvisMeta | undefined): Station[] {
   if (meta?.route === "fastpath") {
     const out: Station[] = [

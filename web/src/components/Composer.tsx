@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowIcon } from "./Icon";
 
 interface Props { disabled: boolean; offline: boolean; onSend: (text: string) => void; onRetryServer: () => void }
 
@@ -38,9 +39,9 @@ export default function Composer({ disabled, offline, onSend, onRetryServer }: P
         <button
           type="submit"
           disabled={disabled || !text.trim()}
-          className="shrink-0 rounded-full bg-line-model px-4 py-2 text-sm font-semibold uppercase tracking-wider disabled:opacity-40"
+          className="shrink-0 rounded-full bg-signal px-4 py-2 text-sm font-semibold uppercase tracking-wider disabled:opacity-40"
         >
-          Enviar →
+          <span className="flex items-center gap-2">Enviar <ArrowIcon /></span>
         </button>
       </div>
     </form>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRoute, formatDuration, modelLabel } from "./route";
+import { buildRoute, failedRoute, formatDuration, modelLabel } from "./route";
 
 describe("buildRoute", () => {
   it("atajo: orden, atajo y la herramienta", () => {
@@ -40,5 +40,13 @@ describe("formatos", () => {
     expect(modelLabel("gemini-3.5-flash")).toBe("Gemini");
     expect(modelLabel("qwen3.5:4b-q4_K_M")).toBe("qwen3.5");
     expect(modelLabel("")).toBe("Modelo");
+  });
+});
+
+describe("failedRoute", () => {
+  it("marca la estación donde se cortó", () => {
+    expect(failedRoute("Servidor").map((s) => [s.label, s.ok])).toEqual([
+      ["Tu orden", true], ["Servidor", false],
+    ]);
   });
 });
