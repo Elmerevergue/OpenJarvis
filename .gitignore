@@ -89,6 +89,10 @@ docs/superpowers/
 
 # Claude Code project instructions (per-developer)
 CLAUDE.md
+# Fork Jarvis: el CLAUDE.md de la raíz sí se versiona (apunta a docs/HANDOFF.md)
+!/CLAUDE.md
+# Fork Jarvis: notas con datos personales o de negocio, solo locales
+*.private.md
 .claude/
 
 # Tauri auto-generated schemas
