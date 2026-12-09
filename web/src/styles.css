@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@import "@fontsource/overpass/400.css";
+@import "@fontsource/overpass/600.css";
+@import "@fontsource/overpass/800.css";
+
+@theme {
+  --color-enamel: #0b1230;
+  --color-enamel-2: #111b42;
+  --color-rule: #24325f;
+  --color-porcelain: #f4f1ea;
+  --color-mist: #aeb7d1;
+  --color-line-model: #e21d2d;
+  --color-line-fast: #1e5bff;
+  --color-line-pc: #22b14c;
+  --color-line-pending: #ffc20e;
+  --font-sans: "Overpass", system-ui, sans-serif;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-enamel text-porcelain font-sans antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible { outline: 2px solid var(--color-line-pending); outline-offset: 2px; }
+}
+
+@layer components {
+  .label { @apply text-xs font-semibold uppercase tracking-[0.14em] text-mist; }
+  .prose-jarvis p + p { @apply mt-3; }
+  .prose-jarvis ul { @apply mt-2 list-disc pl-5; }
+  .prose-jarvis ol { @apply mt-2 list-decimal pl-5; }
+  .prose-jarvis code { @apply rounded bg-enamel-2 px-1.5 py-0.5 text-[0.9em]; }
+  .prose-jarvis a { @apply underline decoration-line-fast underline-offset-4; }
+}
