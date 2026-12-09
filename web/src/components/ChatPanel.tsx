@@ -14,7 +14,11 @@ interface Props {
 export default function ChatPanel({ chat, online, onRetryServer, onOpenSettings }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const last = chat.turns.at(-1);
-  useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [chat.turns.length, last?.status]);
+  useEffect(() => {
+    // Sin valor de retorno: en Chromium reciente scrollIntoView() devuelve una
+    // Promise, y React la tomaría como función de limpieza.
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [chat.turns.length, last?.status]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

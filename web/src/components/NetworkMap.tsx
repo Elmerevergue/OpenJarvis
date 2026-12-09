@@ -50,21 +50,33 @@ export default function NetworkMap({ variant, selected, online, onSelect }: Prop
           />
         ))}
       </svg>
-      {NODES.map((n) => (
-        <button
-          key={n.id}
-          type="button"
-          onClick={() => onSelect(n.id)}
-          aria-pressed={selected === n.id}
-          aria-label={nodeLabel(n)}
-          style={{ left: `${n.x}%`, top: `${n.y}%` }}
-          className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 rounded-lg p-1"
-        >
-          <Dot node={n} online={online} selected={selected === n.id} />
-          <span className="label whitespace-nowrap text-porcelain">{n.label}</span>
-          {n.phase && <span className="text-[11px] text-line-pending">fase {n.phase}</span>}
-        </button>
-      ))}
+      {NODES.map((n) => {
+        // La etiqueta cuelga del lado opuesto a la línea: arriba en los nodos
+        // superiores, abajo en el resto. El punto queda justo en (x, y).
+        const above = n.y < SERVER.y;
+        // El intercambio lleva la etiqueta arriba: ninguna línea sale en vertical
+        // hacia arriba (las diagonales arrancan con un tramo horizontal).
+        const labelUp = above || n.interchange;
+        const label = `left-1/2 -translate-x-1/2 ${labelUp ? "bottom-full mb-2" : "top-full mt-2"}`;
+        return (
+          <button
+            key={n.id}
+            type="button"
+            onClick={() => onSelect(n.id)}
+            aria-pressed={selected === n.id}
+            aria-label={nodeLabel(n)}
+            style={{ left: `${n.x}%`, top: `${n.y}%` }}
+            className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
+          >
+            <Dot node={n} online={online} selected={selected === n.id} />
+            <span className={`absolute flex flex-col items-center ${label}`}>
+              {above && n.phase && <span className="text-[11px] whitespace-nowrap text-line-pending">fase {n.phase}</span>}
+              <span className="label whitespace-nowrap text-porcelain">{n.label}</span>
+              {!above && n.phase && <span className="text-[11px] whitespace-nowrap text-line-pending">fase {n.phase}</span>}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

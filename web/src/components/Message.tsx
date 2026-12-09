@@ -19,9 +19,14 @@ export default function Message({ turn, onRetry, onOpenSettings }: Props) {
       {turn.status === "pending" && <RouteLine stations={PENDING_ROUTE} pending />}
       {turn.status === "done" && (
         <>
-          <div className="prose-jarvis text-[17px] leading-relaxed">
-            <Markdown remarkPlugins={[remarkGfm]}>{turn.text}</Markdown>
-          </div>
+          {turn.meta?.route === "fastpath" ? (
+            // El atajo devuelve el texto de la herramienta, línea por línea.
+            <p className="text-[17px] leading-relaxed whitespace-pre-line">{turn.text}</p>
+          ) : (
+            <div className="prose-jarvis text-[17px] leading-relaxed">
+              <Markdown remarkPlugins={[remarkGfm]}>{turn.text}</Markdown>
+            </div>
+          )}
           <RouteLine stations={buildRoute(turn.meta)} durationMs={turn.meta?.duration_ms} />
         </>
       )}
