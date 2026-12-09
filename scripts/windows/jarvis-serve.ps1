@@ -9,6 +9,10 @@ $log = Join-Path $env:USERPROFILE '.openjarvis\serve.log'
 $env:PYTHONWARNINGS = 'ignore'
 $env:PYTHONIOENCODING = 'utf-8'
 
+# Sirve el panel web de Jarvis si ya está compilado (web/dist).
+$webDist = Join-Path $repo 'web\dist'
+if (Test-Path (Join-Path $webDist 'index.html')) { $env:JARVIS_WEB_DIR = $webDist }
+
 function Write-Log([string]$msg) {
     "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $msg" | Out-File -FilePath $log -Append -Encoding utf8
 }

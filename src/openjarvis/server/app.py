@@ -156,6 +156,20 @@ class _NoCacheStaticFiles(StaticFiles):
         await super().__call__(scope, receive, _send_with_headers)
 
 
+def _resolve_static_dir() -> pathlib.Path:
+    """Interfaz que sirve el servidor.
+
+    ``JARVIS_WEB_DIR`` si tiene un index.html (el panel de Jarvis, ``web/dist``);
+    si no, la interfaz de OpenJarvis en ``static/``.
+    """
+    override = os.environ.get("JARVIS_WEB_DIR", "").strip()
+    if override:
+        candidate = pathlib.Path(override)
+        if (candidate / "index.html").is_file():
+            return candidate
+    return pathlib.Path(__file__).parent / "static"
+
+
 def create_app(
     engine,
     model: str,
@@ -541,7 +555,7 @@ def create_app(
             logger.debug("Webhook routes init skipped: %s", exc)
 
     # Serve static frontend assets if the static/ directory exists
-    static_dir = pathlib.Path(__file__).parent / "static"
+    static_dir = _resolve_static_dir()
     if static_dir.is_dir():
         assets_dir = static_dir / "assets"
         if assets_dir.is_dir():
