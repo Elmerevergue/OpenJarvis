@@ -236,7 +236,7 @@ _Última actualización: 9 dic 2026._
 | Fase | Estado |
 |---|---|
 | 0 | **Hecha.** Fork en GitHub, rama `feat/windows-os-control` subida, 34 pruebas OK, `docs/HANDOFF.md`, `CLAUDE.md` y `.env.example` en el repo. |
-| 1 | **Criterio cumplido en la PC de desarrollo** con atajo (`fastpath`) + Gemini gratis. Falta repetirlo en la laptop cerebro y configurar ahí la tapa y el arranque automático. |
+| 1 | **Hecha en la PC de desarrollo** (por decisión del dueño, esta PC hace de cerebro por ahora): atajo + Gemini gratis, servidor siempre encendido con arranque automático y tapa sin suspensión al estar enchufada. La laptop i3 queda pendiente para cuando se use. |
 | 2–9 | Sin empezar |
 
 ### Resultados fase 1 (9 dic 2026)
@@ -268,9 +268,18 @@ _Última actualización: 9 dic 2026._
 - **Privacidad:** en el plan gratuito, lo que el agente manda (incluidos títulos de ventanas y estado del sistema) llega a Google y puede usarse para entrenar. No usar Gemini gratis para datos de negocio (fase 6). Para eso: Ollama local o Claude de pago.
 - Claude Haiku 5.5 / Sonnet 5.5 ya están en el motor (`cloud.py`) para cuando se quiera pagar.
 
+**Siempre encendido (9 dic 2026, en la PC de desarrollo):**
+- `jarvis serve` en `127.0.0.1:8000` (extra `server`: fastapi, uvicorn). A través del servidor, con Gemini y herramientas, las preguntas tardan **1,8–2,5 s**; ya no se paga el arranque del CLI.
+- `scripts/windows/jarvis-serve.ps1` mantiene vivo el servidor: si se cae, lo reinicia a los 10 s. Escribe el log en `%USERPROFILE%\.openjarvis\serve.log`.
+- `scripts/windows/install-autostart.ps1` registra la tarea **"Jarvis - servidor"**: arranca al iniciar sesión, oculta y sin permisos de administrador. Solo arranca con la sesión iniciada, sin inicio de sesión automático.
+- `scripts/windows/stop-jarvis.ps1` detiene el servidor, y con `-Uninstall` también quita la tarea. Hace falta porque `Stop-ScheduledTask` deja vivo a `jarvis serve`.
+- Tapa: enchufada → no hacer nada; con batería → suspender. Para revertir: `powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 1; powercfg /setactive SCHEME_CURRENT`.
+- Ojo: el equipo usa Modo de espera moderno (S0). Si se suspende, el servidor deja de responder.
+
 **Siguientes acciones para Claude Code:**
-1. Fase 1, en la laptop cerebro: clonar el fork, instalar los extras `os-control` e `inference-google`, poner `GEMINI_API_KEY`, repetir las dos órdenes del criterio, configurar la tapa sin suspensión y el arranque automático (Programador de tareas).
-2. Bajar los ~5 s de arranque del CLI dejando el servidor de OpenJarvis siempre encendido. Eso también prepara la fase 7.
+1. El atajo (`fastpath`) solo está en `jarvis ask`, no en el servidor (`/v1/chat/completions`). Si se quiere el atajo también ahí (voz, teléfono), engancharlo en la ruta del servidor.
+2. Fase 2 (voz): openWakeWord, Silero VAD, faster-whisper y Piper es_MX, hablando con el servidor local.
+3. Opcional: repetir la fase 1 en la laptop i3 cuando se use como cerebro (los mismos scripts sirven).
 
 **Preguntas abiertas para el dueño:**
 - ¿Qué sensores y actuadores tiene para el ESP32 y el Arduino?
