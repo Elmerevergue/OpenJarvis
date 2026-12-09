@@ -236,7 +236,7 @@ _Última actualización: 9 dic 2026._
 | Fase | Estado |
 |---|---|
 | 0 | **Hecha.** Fork en GitHub, rama `feat/windows-os-control` subida, 34 pruebas OK, `docs/HANDOFF.md`, `CLAUDE.md` y `.env.example` en el repo. |
-| 1 | En curso. Ver "Resultados fase 1" abajo. Herramientas OK en Windows real; **latencia muy por encima de 10 s** con LLM local. Falta decidir el camino y configurar tapa/arranque en la laptop cerebro. |
+| 1 | **Criterio cumplido en la PC de desarrollo** con atajo (`fastpath`) + Gemini gratis. Falta repetirlo en la laptop cerebro y configurar ahí la tapa y el arranque automático. |
 | 2–9 | Sin empezar |
 
 ### Resultados fase 1 (9 dic 2026)
@@ -258,10 +258,19 @@ _Última actualización: 9 dic 2026._
 - El modelo elige bien la herramienta, pero su español a veces sale raro ("parece estar desenchufado… ¿quieres que lo desconchete?").
 - **Ojo:** `ollama run <modelo>` desde la terminal usa el contexto máximo del modelo (262 144) y falla al reservar 36 GB. Jarvis no tiene ese problema porque pide 16 384.
 
-**Conclusión:** según la regla de la sección 7 (más de 8–10 s de forma constante), el LLM local solo no cumple. Opciones: atajo determinista para órdenes cortas, modo híbrido con Claude Haiku, o un modelo local más chico.
+**Conclusión:** según la regla de la sección 7 (más de 8–10 s de forma constante), el LLM local solo no cumple.
+
+**Solución aplicada (9 dic 2026): atajo + Gemini gratis.**
+- **Atajo (`src/openjarvis/fastpath.py`):** reglas en español para volumen, brillo y estado del sistema. Corre en `jarvis ask` antes de cargar la config y el agente, sin LLM. "Sube el volumen a 50" y "¿cuánta RAM?" tardan ~5 s, y todo ese tiempo es el arranque del CLI. Las frases compuestas, largas o ambiguas siguen al agente. `--no-fastpath` fuerza el LLM.
+- **Gemini, plan gratuito:** `~/.openjarvis/config.toml` usa `engine = "cloud"` y `gemini-3.5-flash-lite`; el respaldo con Ollama quedó en `config.toml.bak-ollama`. Llamada directa: 0,5 s (`-lite`) y 1,6 s (`gemini-3.5-flash`). A través de Jarvis, con agente y herramientas: 12–16 s, de los cuales ~5 s son el CLI. El español sale bien.
+  - `gemini-2.5-flash` ya no está disponible para cuentas nuevas, y `gemini-3.8-flash` daba 503 por demanda.
+  - Se arregló un fallo: Gemini 3.x devuelve firmas en bytes y la traza no se podía guardar (`traces/store.py`).
+- **Privacidad:** en el plan gratuito, lo que el agente manda (incluidos títulos de ventanas y estado del sistema) llega a Google y puede usarse para entrenar. No usar Gemini gratis para datos de negocio (fase 6). Para eso: Ollama local o Claude de pago.
+- Claude Haiku 5.5 / Sonnet 5.5 ya están en el motor (`cloud.py`) para cuando se quiera pagar.
 
 **Siguientes acciones para Claude Code:**
-1. Fase 1: decidir cómo bajar de 10 s (ver resultados) y, en la laptop cerebro, configurar tapa sin suspensión y arranque automático.
+1. Fase 1, en la laptop cerebro: clonar el fork, instalar los extras `os-control` e `inference-google`, poner `GEMINI_API_KEY`, repetir las dos órdenes del criterio, configurar la tapa sin suspensión y el arranque automático (Programador de tareas).
+2. Bajar los ~5 s de arranque del CLI dejando el servidor de OpenJarvis siempre encendido. Eso también prepara la fase 7.
 
 **Preguntas abiertas para el dueño:**
 - ¿Qué sensores y actuadores tiene para el ESP32 y el Arduino?
