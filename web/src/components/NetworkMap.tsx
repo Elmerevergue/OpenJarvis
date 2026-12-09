@@ -33,7 +33,7 @@ function nodeLabel(n: MapNode) {
 export default function NetworkMap({ variant, selected, online, onSelect }: Props) {
   if (variant === "strip") {
     return (
-      <ul aria-label="Red de dispositivos" className="flex items-center overflow-x-auto px-4 py-3">
+      <ul aria-label="Red de dispositivos" className="flex items-center overflow-x-auto px-4 py-3 [scrollbar-width:none]">
         {NODES.map((n, i) => (
           <li key={n.id} className="flex shrink-0 items-center">
             {i > 0 && (
