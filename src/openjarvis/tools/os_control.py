@@ -400,6 +400,34 @@ def _window_module() -> Any:
     return gw
 
 
+def _is_cloaked(window: Any) -> bool:
+    """Return True if DWM hides *window* (e.g. a suspended UWP app).
+
+    Such windows report as visible but cannot be shown or focused.
+    """
+    hwnd = getattr(window, "_hWnd", None)
+    if hwnd is None:
+        return False
+    import ctypes
+
+    value = ctypes.c_int(0)
+    dwmwa_cloaked = 14
+    with contextlib.suppress(Exception):
+        ctypes.windll.dwmapi.DwmGetWindowAttribute(
+            hwnd, dwmwa_cloaked, ctypes.byref(value), ctypes.sizeof(value)
+        )
+    return value.value != 0
+
+
+def _is_foreground(gw: Any, target: Any) -> bool:
+    active = gw.getActiveWindow()
+    if active is None:
+        return False
+    if hasattr(target, "_hWnd"):
+        return getattr(active, "_hWnd", None) == target._hWnd
+    return active is target
+
+
 @ToolRegistry.register("window_manager")
 class WindowManagerTool(BaseTool):
     """List desktop windows and focus, minimize, maximize or restore them."""
@@ -451,7 +479,11 @@ class WindowManagerTool(BaseTool):
                 "window_manager", f"pygetwindow is not installed. {_INSTALL_HINT}"
             )
 
-        windows = [w for w in gw.getAllWindows() if (w.title or "").strip()]
+        windows = [
+            w
+            for w in gw.getAllWindows()
+            if (w.title or "").strip() and not _is_cloaked(w)
+        ]
 
         if action == "list":
             if not windows:
@@ -484,13 +516,19 @@ class WindowManagerTool(BaseTool):
             if action == "focus":
                 if getattr(target, "isMinimized", False):
                     target.restore()
-                try:
+                with contextlib.suppress(Exception):
                     target.activate()
-                except Exception:
+                if not _is_foreground(gw, target):
                     # Windows blocks SetForegroundWindow from background
                     # processes; minimize+restore is the usual workaround.
                     target.minimize()
                     target.restore()
+                if not _is_foreground(gw, target):
+                    return _fail(
+                        "window_manager",
+                        f"Windows did not bring '{target.title}' to the front"
+                        " (the session may be locked or another app holds focus).",
+                    )
             elif action == "minimize":
                 target.minimize()
             elif action == "maximize":

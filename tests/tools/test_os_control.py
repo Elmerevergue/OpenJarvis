@@ -226,6 +226,9 @@ def test_brightness_missing_backend(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class FakeWindow:
+    # Shared foreground slot; like Windows, restoring a window gives it focus.
+    foreground: "FakeWindow | None" = None
+
     def __init__(
         self, title: str, active: bool = False, minimized: bool = False
     ) -> None:
@@ -233,9 +236,12 @@ class FakeWindow:
         self.isActive = active
         self.isMinimized = minimized
         self.calls: List[str] = []
+        if active:
+            FakeWindow.foreground = self
 
     def activate(self) -> None:
         self.calls.append("activate")
+        FakeWindow.foreground = self
 
     def minimize(self) -> None:
         self.calls.append("minimize")
@@ -245,10 +251,12 @@ class FakeWindow:
 
     def restore(self) -> None:
         self.calls.append("restore")
+        FakeWindow.foreground = self
 
 
 @pytest.fixture
 def windows(monkeypatch: pytest.MonkeyPatch) -> List[FakeWindow]:
+    FakeWindow.foreground = None
     wins = [
         FakeWindow("Visual Studio Code", active=True),
         FakeWindow("Spotify", minimized=True),
@@ -256,10 +264,14 @@ def windows(monkeypatch: pytest.MonkeyPatch) -> List[FakeWindow]:
         FakeWindow("Google Chrome"),
     ]
     monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(os_control, "_is_cloaked", lambda w: False)
     monkeypatch.setattr(
         os_control,
         "_window_module",
-        lambda: types.SimpleNamespace(getAllWindows=lambda: wins),
+        lambda: types.SimpleNamespace(
+            getAllWindows=lambda: wins,
+            getActiveWindow=lambda: FakeWindow.foreground,
+        ),
     )
     return wins
 
@@ -292,6 +304,27 @@ def test_window_focus_falls_back_when_activate_blocked(
     result = WindowManagerTool().execute(action="focus", title="chrome")
     assert result.success
     assert windows[3].calls == ["minimize", "restore"]
+
+
+def test_window_focus_fails_when_window_stays_behind(
+    windows: List[FakeWindow],
+) -> None:
+    # Windows' foreground lock can make every attempt a silent no-op.
+    for name in ("activate", "minimize", "restore"):
+        setattr(windows[3], name, lambda: None)
+    result = WindowManagerTool().execute(action="focus", title="chrome")
+    assert not result.success
+    assert "Google Chrome" in result.content
+
+
+def test_window_skips_cloaked(
+    windows: List[FakeWindow], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Suspended UWP apps report as visible but are cloaked by DWM.
+    monkeypatch.setattr(os_control, "_is_cloaked", lambda w: w.title == "Spotify")
+    result = WindowManagerTool().execute(action="list")
+    assert "Spotify" not in result.metadata["windows"]
+    assert not WindowManagerTool().execute(action="focus", title="spot").success
 
 
 def test_window_maximize(windows: List[FakeWindow]) -> None:
