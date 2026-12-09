@@ -30,7 +30,11 @@ def agent():
     agent = MagicMock()
     agent.agent_id = "mock"
     agent._model = "test-model"
-    agent._tools = ["system_status"]
+    tool = MagicMock()
+    tool.spec.name = "system_volume"
+    status = MagicMock()
+    status.spec.name = "system_status"
+    agent._tools = [tool, status]
     agent.run.return_value = AgentResult(
         content="Usas 62 % de RAM.",
         tool_results=[ToolResult(tool_name="system_status", content="RAM 62%")],
@@ -106,3 +110,18 @@ def test_client_tools_skip_fastpath(client, monkeypatch):
     resp = _ask(client, "sube el volumen a 50", tools=tools)
     assert resp.status_code == 200
     assert resp.json().get("jarvis") is None
+
+
+def test_fastpath_skipped_when_agent_lacks_the_tool(client, agent, monkeypatch):
+    """El atajo no salta la lista de herramientas que el agente tiene habilitadas."""
+
+    def boom(text):
+        raise AssertionError("el atajo no debe correr una herramienta no habilitada")
+
+    status = MagicMock()
+    status.spec.name = "system_status"
+    agent._tools = [status]
+    monkeypatch.setattr(fastpath, "run_with_tool", boom)
+    body = _ask(client, "sube el volumen a 50").json()
+    assert body["jarvis"]["route"] == "model"
+    agent.run.assert_called_once()

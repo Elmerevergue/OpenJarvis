@@ -171,10 +171,11 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
 
     # Atajo de Jarvis: órdenes cortas de la PC sin modelo (no aplica si el
     # cliente trae sus propias tools: ahí quiere la decisión cruda del modelo).
-    if not request_body.tools:
+    allowed_tools = _agent_tool_names(agent) if agent is not None else set()
+    if not request_body.tools and allowed_tools:
         raw_query = _last_user_text(request_body.messages)
         if raw_query:
-            fast = await asyncio.to_thread(_try_fastpath, raw_query)
+            fast = await asyncio.to_thread(_try_fastpath, raw_query, allowed_tools)
             if fast is not None:
                 return _fastpath_response(fast, model, stream=request_body.stream)
 
@@ -390,12 +391,29 @@ def _last_user_text(messages) -> str:
     return ""
 
 
-def _try_fastpath(text: str):
-    """Corre el atajo de Jarvis; devuelve ``(FastResult, ms)`` o ``None``."""
+def _agent_tool_names(agent) -> set[str]:
+    """Nombres de las herramientas que el agente del servidor tiene habilitadas."""
+    names: set[str] = set()
+    for tool in getattr(agent, "_tools", None) or []:
+        name = getattr(getattr(tool, "spec", None), "name", None)
+        if isinstance(name, str):
+            names.add(name)
+    return names
+
+
+def _try_fastpath(text: str, allowed: set[str]):
+    """Corre el atajo de Jarvis; devuelve ``(FastResult, ms)`` o ``None``.
+
+    Solo ejecuta herramientas que el agente del servidor ya tiene habilitadas,
+    para que el atajo no amplíe lo que el chat puede hacer en la PC.
+    """
     started = time.perf_counter()
     try:
         from openjarvis import fastpath
     except ImportError:
+        return None
+    cmd = fastpath.match(fastpath.normalize(text))
+    if cmd is None or cmd.tool not in allowed:
         return None
     result = fastpath.run_with_tool(text)
     if result is None:
