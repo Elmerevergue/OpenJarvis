@@ -798,6 +798,11 @@ def _print_profile(
         "Routing policy to select model (e.g. heuristic, learned). Overrides config."
     ),
 )
+@click.option(
+    "--no-fastpath",
+    is_flag=True,
+    help="Skip the rule-based shortcut for short PC commands; always use the LLM.",
+)
 @click.pass_context
 def ask(
     ctx: click.Context,
@@ -818,6 +823,7 @@ def ask(
     image_paths: tuple[str, ...] = (),
     capture_screen: bool = False,
     router_policy: str | None = None,
+    no_fastpath: bool = False,
 ) -> None:
     """Ask Jarvis a question."""
     quiet = (ctx.obj or {}).get("quiet", False) or output_json
@@ -847,6 +853,23 @@ def ask(
             sys.exit(1)
 
     wall_start = time.monotonic() if enable_profile else None
+
+    # Rule-based shortcut: short PC commands ("sube el volumen a 50") run the
+    # os_control tool directly, without loading config, engine or agent.
+    if not (no_fastpath or image_b64 or research_mode):
+        from openjarvis.fastpath import run as run_fastpath
+
+        fast_out = run_fastpath(query_text)
+        if fast_out is not None:
+            if output_json:
+                click.echo(
+                    json_mod.dumps(
+                        {"content": fast_out, "fastpath": True}, ensure_ascii=False
+                    )
+                )
+            else:
+                click.echo(fast_out)
+            return
 
     # Load config
     config = load_config()
