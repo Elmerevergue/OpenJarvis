@@ -4,7 +4,14 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from openjarvis.fastpath import FastCommand, match, normalize, run
+from openjarvis.fastpath import (
+    FastCommand,
+    FastResult,
+    match,
+    normalize,
+    run,
+    run_with_tool,
+)
 
 
 def test_normalize():
@@ -84,3 +91,23 @@ def test_run_si_falla_la_herramienta_cede_al_llm():
         patch("openjarvis.tools.os_control.SystemStatusTool", fake_tool),
     ):
         assert run("ram") is None
+
+
+def test_run_with_tool_devuelve_herramienta_y_texto():
+    fake_tool = MagicMock()
+    fake_tool.return_value.execute.return_value = MagicMock(
+        success=True, content="Volume: 50%"
+    )
+    cmd = FastCommand("system_volume", {"action": "set", "level": 50})
+    with (
+        patch("openjarvis.fastpath.match", return_value=cmd),
+        patch("openjarvis.tools.os_control.SystemVolumeTool", fake_tool),
+    ):
+        assert run_with_tool("sube el volumen a 50") == FastResult(
+            "system_volume", "Volume: 50%"
+        )
+
+
+def test_run_with_tool_sin_match_devuelve_none():
+    with patch("openjarvis.fastpath.match", return_value=None):
+        assert run_with_tool("hola") is None

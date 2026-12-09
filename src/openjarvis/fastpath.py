@@ -104,7 +104,15 @@ def _level_command(tool: str, text: str) -> Optional[FastCommand]:
     return None
 
 
-def run(text: str) -> Optional[str]:
+@dataclass(frozen=True)
+class FastResult:
+    """Resultado del atajo: qué herramienta corrió y su texto."""
+
+    tool: str
+    content: str
+
+
+def run_with_tool(text: str) -> Optional[FastResult]:
     """Ejecuta la orden si el atajo la reconoce; si no, devuelve ``None``."""
     cmd = match(normalize(text))
     if cmd is None:
@@ -127,4 +135,10 @@ def run(text: str) -> Optional[str]:
     if not getattr(result, "success", True):
         # Si la herramienta falla, que el agente lo intente con contexto.
         return None
-    return str(result.content)
+    return FastResult(cmd.tool, str(result.content))
+
+
+def run(text: str) -> Optional[str]:
+    """Como :func:`run_with_tool`, pero solo el texto (lo usa ``jarvis ask``)."""
+    result = run_with_tool(text)
+    return result.content if result else None
