@@ -29,7 +29,7 @@ Una interfaz web propia para hablarle a Jarvis y ver y controlar lo que maneja, 
 1. **`GET /v1/pc/status`**: `{ ram: {percent, used_gb, total_gb}, cpu: {percent}, battery: {percent, plugged} | null, disk: {percent}, volume: {level, muted}, brightness: {level} | null }`. Usa las herramientas de `tools/os_control` directamente, sin agente ni modelo. Un campo que la máquina no tiene (batería, brillo en un monitor externo) va como `null`, no como error.
 2. **`POST /v1/pc/volume`** `{level: 0-100}`, **`POST /v1/pc/mute`** `{muted: bool}`, **`POST /v1/pc/brightness`** `{level: 0-100}`: validan el rango (422 si está fuera) y devuelven el estado nuevo de ese control.
 3. **Atajo en el chat del servidor:** `/v1/chat/completions` llama a `fastpath.run()` antes del agente (salvo si la petición trae imágenes). Si hay coincidencia, responde de inmediato con el formato normal de OpenAI más un campo extra `jarvis: {route: "fastpath", tool: "<nombre>"}`. En streaming manda el mismo contenido como un solo fragmento.
-4. **Metadatos del recorrido:** las respuestas del agente agregan `jarvis: {route: "model", model: "<id>", tools: [{name, ok}], duration_ms}`. En streaming ya existen los eventos `tool_results`; el panel los usa para encender las estaciones a medida que llegan.
+4. **Metadatos del recorrido:** las respuestas del agente agregan `jarvis: {route: "model", model: "<id>", tools: [{name, ok}], duration_ms}`. El panel usa peticiones no streaming: el camino del agente no emite eventos por herramienta mientras trabaja, así que el recorrido se anima al llegar la respuesta. En streaming, el último fragmento lleva el mismo campo `jarvis`.
 5. **Servir el panel:** si existe `web/dist/index.html`, montar esos archivos estáticos en `/` (con fallback a `index.html` para rutas del cliente), sin tapar `/v1`, `/health` ni `/docs`. Si no existe, el servidor funciona igual que hoy.
 
 Cada cambio lleva pruebas en `tests/server/` y es su propio commit.
@@ -54,7 +54,7 @@ Elegido en la ronda de decisión de impeccable (challenger `wayfinding-cartograp
 - **STORY:** el usuario entiende de un vistazo qué hizo Jarvis y qué está conectado, cree que es rápido y suyo, y actúa: pide, aprueba, ajusta.
 - **FIRST VIEWPORT (escritorio 1440×900):** barra superior con marca JARVIS, estado del servicio y modelo; columna izquierda ancha con el chat (mensajes y, bajo cada respuesta, su recorrido) y la caja de entrada abajo; columna derecha de ~520 px con la red de dispositivos y la ficha del nodo seleccionado. La acción principal es la caja de entrada.
 - **FORM:** challenger competitivo elegido por el usuario sobre la dirección asignada; seed: `bb79ca74118d742a`.
-- **Movimiento característico (GSAP):** al responder, el recorrido se dibuja estación por estación al ritmo de los eventos del servidor y un punto recorre la línea; los medidores mueven su valor con una transición corta. Con `prefers-reduced-motion`, todo aparece sin animación.
+- **Movimiento característico (GSAP):** al responder, el recorrido se dibuja estación por estación al llegar la respuesta; mientras espera, un tren recorre un tramo punteado y un punto recorre la línea; los medidores mueven su valor con una transición corta. Con `prefers-reduced-motion`, todo aparece sin animación.
 - **FINISH:** unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
 
 ## Pantallas
@@ -65,10 +65,10 @@ Elegido en la ronda de decisión de impeccable (challenger `wayfinding-cartograp
 2. **Chat (izquierda):**
    - Mensajes del usuario a la derecha; respuestas de Jarvis a la izquierda con markdown.
    - Bajo cada respuesta, su **recorrido**: `Tu orden → [Atajo | Gemini] → herramienta… → 1,8 s`, con el color de línea de cada tramo. Una herramienta que falló muestra su estación con ✕.
-   - Mientras responde: el recorrido avanza con los eventos; el texto llega en streaming.
+   - Mientras responde: un tramo punteado con un tren en camino.
    - Caja de entrada con Enter para enviar y Shift+Enter para nueva línea. El botón de micrófono no existe en la v1.
    - La conversación vive en memoria de la pestaña; recargar la borra (el Historial es posterior).
-3. **Red de dispositivos (derecha):** diagrama SVG con el Servidor como intercambio central; Esta PC y Celular como estaciones activas; Voz (fase 2), Raspberry Pi (fase 3) y ESP32 (fase 4) punteadas en ámbar con su fase. Al tocar una estación se abre su ficha debajo del mapa.
+3. **Red de dispositivos (derecha):** diagrama SVG con el Servidor como intercambio central; Esta PC y Celular como estaciones activas; Voz (fase 2), Raspberry Pi (fase 3) y ESP32 (fase 5) punteadas en ámbar con su fase. Al tocar una estación se abre su ficha debajo del mapa.
 4. **Ficha "Esta PC":** RAM, CPU, batería y disco (lectura cada 5 s mientras la pestaña está visible); sliders de volumen y brillo y botón de silenciar, que llaman a los endpoints nuevos y muestran el valor confirmado por el servidor.
 5. **Avisos (aprobaciones):** `/v1/approvals/pending` cada 10 s; cada pendiente aparece como "aviso de servicio" ámbar arriba del chat con **Aprobar** y **Negar**, que llaman a `/approve` o `/deny`.
 
@@ -94,7 +94,7 @@ Elegido en la ronda de decisión de impeccable (challenger `wayfinding-cartograp
 ## Pruebas
 
 - **Servidor:** pytest para `/v1/pc/*` (con las herramientas simuladas), el atajo en el chat y el montaje de `web/dist`.
-- **Panel:** Vitest para construir el recorrido a partir de la respuesta o de los eventos, y para el cliente de la API (llave, 401, servidor caído).
+- **Panel:** Vitest para construir el recorrido a partir de los metadatos `jarvis` de la respuesta, y para el cliente de la API (llave, 401, servidor caído).
 - **Final:** revisión de impeccable con capturas de escritorio (1440×900) y celular (390×844), y su detector de patrones.
 
 ## Seguridad
