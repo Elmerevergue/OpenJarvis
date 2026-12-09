@@ -1,0 +1,33 @@
+# Windows Desktop — JARVIS-style control of the local PC
+# Copy to ~/.openjarvis/config.toml, or: jarvis init --preset windows-desktop --force
+#
+# Requires the optional OS backends:
+#   uv sync --extra os-control
+#
+# Usage:
+#   jarvis ask "Sube el volumen al 40% y baja el brillo"
+#   jarvis ask "¿Qué está consumiendo más memoria?"
+#   jarvis ask "Enfoca la ventana de Chrome y minimiza Spotify"
+
+[engine]
+default = "ollama"
+# default = "cloud"                 # Use a cloud model instead (needs an API key)
+
+[intelligence]
+default_model = "qwen3.5:9b"        # Local; good tool-calling at modest VRAM
+# default_model = "openrouter/google/gemini-2.5-pro"   # with OPENROUTER_API_KEY
+
+[agent]
+default_agent = "orchestrator"      # Picks tools automatically per request
+max_turns = 6
+
+[tools]
+enabled = [
+    "system_status",
+    "system_volume",
+    "screen_brightness",
+    "window_manager",
+    "think",
+    "calculator",
+    "web_search",
+]

@@ -70,6 +70,13 @@ inference-google = [
 # Avoid 1.82.7/1.82.8, which were affected by the March supply-chain incident.
 inference-litellm = ["litellm==1.104.2"]
 inference-gemma = ["pygemma>=0.1.3"]
+# Desktop OS control tools (volume, brightness, windows). See tools/os_control.py.
+os-control = [
+    "pycaw>=20240316; sys_platform == 'win32'",
+    "comtypes>=1.4; sys_platform == 'win32'",
+    "pygetwindow>=0.0.9; sys_platform == 'win32'",
+    "screen-brightness-control>=0.24; sys_platform == 'win32' or sys_platform == 'linux'",
+]
 tools-search = [
     "tavily-python>=0.3",
     "ddgs>=9.11.4",
