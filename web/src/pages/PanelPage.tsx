@@ -19,8 +19,8 @@ export default function PanelPage({ online, model, onRetryServer, onOpenSettings
   const chat = useChat(model);
 
   return (
-    <div className="grid h-full min-h-0 md:grid-cols-[1fr_minmax(380px,520px)]">
-      <section className="flex min-h-0 flex-col md:border-r md:border-rule">
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_minmax(380px,520px)]">
+      <section className="flex min-h-0 min-w-0 flex-col md:border-r md:border-rule">
         <div className="border-b border-rule md:hidden">
           <NetworkMap variant="strip" selected={selected} online={online}
             onSelect={(id) => { setSelected(id); setSheetOpen(true); }} />

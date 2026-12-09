@@ -1,4 +1,3 @@
-import { modelLabel } from "../lib/route";
 import Clock from "./Clock";
 import ServicePill from "./ServicePill";
 
@@ -15,7 +14,7 @@ export default function TopBar({ online, model, page, onNavigate }: Props) {
     <header className="flex h-16 shrink-0 items-center gap-5 border-b border-rule px-4 md:px-8">
       <span className="text-xl font-extrabold tracking-[0.14em]">JARVIS</span>
       <ServicePill online={online} />
-      {model && <span className="label hidden lg:inline">{modelLabel(model)} · {model}</span>}
+      {model && <span className="label hidden lg:inline">{model}</span>}
       <nav aria-label="Principal" className="ml-auto hidden gap-1 md:flex">
         {PAGES.map((p) => (
           <button

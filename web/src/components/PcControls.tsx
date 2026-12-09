@@ -3,6 +3,8 @@ import { api, errorText } from "../lib/api";
 import type { PcStatus } from "../lib/types";
 import type { usePoll } from "../hooks/usePoll";
 
+const gb = (n: number) => n.toLocaleString("es", { maximumFractionDigits: 1 });
+
 function Meter({ label, value, detail }: { label: string; value: number | null; detail?: string }) {
   return (
     <div>
@@ -61,7 +63,7 @@ export default function PcControls({ poll }: { poll: ReturnType<typeof usePoll<P
 
   return (
     <div className="flex flex-col gap-5">
-      <Meter label="RAM" value={s.ram.percent} detail={`${s.ram.used_gb} de ${s.ram.total_gb} GB`} />
+      <Meter label="RAM" value={s.ram.percent} detail={`${gb(s.ram.used_gb)} de ${gb(s.ram.total_gb)} GB`} />
       <Meter label="CPU" value={s.cpu.percent} />
       {s.disk && <Meter label="Disco" value={s.disk.percent} />}
       {s.battery && <Meter label="Batería" value={s.battery.percent} detail={s.battery.plugged ? "Enchufada" : "Con batería"} />}
